@@ -12,6 +12,18 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+## [v0.20.2.0] - 2026-11-29
+### Added
+- Add Watchlist chip between Latest and Filter on source browse screen when supported by the source
+- Display release year and maturity rating from `SAnime.memo` in the anime info header
+- Wire Media3 pause, resume, and stop hooks for source/Discord playback session sync
+
+### Changed
+- Hide `Unknown` status label and separator in the anime info header
+
+### Fixed
+- Keep in-memory episode `versionGuid` synced on Media3 dub switches
+
 ## [v0.20.1.2] - 2026-11-08
 ### Added
 - Add new display modes for related anime ([@Secozzi](https://github.com/Secozzi)) ([#267](https://github.com/animiruorg/Animiru/pull/267))
