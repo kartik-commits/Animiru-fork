@@ -26,6 +26,7 @@ import eu.kanade.domain.source.interactor.GetIncognitoState
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.domain.track.interactor.AddTracks
 import eu.kanade.tachiyomi.animesource.AnimeSource
+import eu.kanade.tachiyomi.animesource.model.AnimeFilter
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
 import eu.kanade.tachiyomi.animesource.model.FetchType
 import eu.kanade.tachiyomi.data.cache.BackgroundCache
@@ -185,6 +186,22 @@ class BrowseSourceViewModel(
 
     fun setListing(listing: Listing) {
         state.update { it.copy(listing = listing, toolbarQuery = null) }
+    }
+
+    fun selectWatchlist() {
+        val source = source ?: return
+        val watchlistFilters = source.getFilterList().apply {
+            filterIsInstance<AnimeFilter.CheckBox>()
+                .firstOrNull { it.name.equals("Watchlist", ignoreCase = true) }
+                ?.state = true
+        }
+        state.update {
+            it.copy(
+                filters = watchlistFilters,
+                listing = Listing.Watchlist(watchlistFilters),
+                toolbarQuery = null,
+            )
+        }
     }
 
     fun setFilters(filters: AnimeFilterList) {
@@ -360,6 +377,9 @@ class BrowseSourceViewModel(
     sealed class Listing(open val query: String?, open val filters: AnimeFilterList) {
         data object Popular : Listing(query = GetRemoteAnime.QUERY_POPULAR, filters = AnimeFilterList())
         data object Latest : Listing(query = GetRemoteAnime.QUERY_LATEST, filters = AnimeFilterList())
+        data class Watchlist(
+            override val filters: AnimeFilterList,
+        ) : Listing(query = "", filters = filters)
         data class Search(
             override val query: String?,
             override val filters: AnimeFilterList,
@@ -396,5 +416,8 @@ class BrowseSourceViewModel(
         val dialog: Dialog? = null,
     ) {
         val isUserQuery get() = listing is Listing.Search && !listing.query.isNullOrEmpty()
+        val supportsWatchlist get() = filters.any {
+            it is AnimeFilter.CheckBox && it.name.equals("Watchlist", ignoreCase = true)
+        }
     }
 }

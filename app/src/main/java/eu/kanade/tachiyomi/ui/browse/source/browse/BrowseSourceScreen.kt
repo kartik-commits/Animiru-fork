@@ -56,6 +56,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import mihon.feature.migration.dialog.MigrateAnimeDialog
 import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.BookmarkAdd
 import mihon.icons.materialsymbols.rounded.FilterList
 import mihon.icons.materialsymbols.rounded.Verified
 import mihon.icons.materialsymbols.roundedfilled.Favorite
@@ -195,6 +196,23 @@ data class BrowseSourceScreen(
                                 },
                                 label = {
                                     Text(text = stringResource(MR.strings.latest))
+                                },
+                            )
+                        }
+                        if (state.supportsWatchlist) {
+                            FilterChip(
+                                selected = state.listing is Listing.Watchlist,
+                                onClick = viewModel::selectWatchlist,
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = MaterialSymbols.Rounded.BookmarkAdd,
+                                        contentDescription = null,
+                                        modifier = Modifier
+                                            .size(FilterChipDefaults.IconSize),
+                                    )
+                                },
+                                label = {
+                                    Text(text = "Watchlist")
                                 },
                             )
                         }
