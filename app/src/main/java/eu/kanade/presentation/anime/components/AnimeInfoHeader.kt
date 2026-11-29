@@ -87,6 +87,7 @@ import eu.kanade.tachiyomi.util.system.copyToClipboard
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import mihon.app.di.appGraph
@@ -581,6 +582,7 @@ private fun AnimeAndSourceTitlesLarge(
             artist = anime.artist,
             status = anime.status,
             releaseYear = anime.memo["release_year"]?.jsonPrimitive?.intOrNull,
+            maturityRating = anime.memo["maturity_rating"]?.jsonPrimitive?.contentOrNull,
             source = source,
             isStubSource = isStubSource,
             doSearch = doSearch,
@@ -625,6 +627,7 @@ private fun AnimeAndSourceTitlesSmall(
                 artist = anime.artist,
                 status = anime.status,
                 releaseYear = anime.memo["release_year"]?.jsonPrimitive?.intOrNull,
+                maturityRating = anime.memo["maturity_rating"]?.jsonPrimitive?.contentOrNull,
                 source = source,
                 isStubSource = isStubSource,
                 doSearch = doSearch,
@@ -640,6 +643,7 @@ private fun ColumnScope.AnimeContentInfo(
     artist: String?,
     status: Long,
     releaseYear: Int?,
+    maturityRating: String?,
     source: AnimeSource,
     isStubSource: Boolean,
     doSearch: (query: String, global: Boolean) -> Unit,
@@ -727,6 +731,7 @@ private fun ColumnScope.AnimeContentInfo(
     ) {
         val showStatus = status != SAnime.UNKNOWN.toLong()
         val showReleaseYear = releaseYear != null && releaseYear > 0
+        val ratingText = maturityRating?.trim()?.takeIf { it.isNotEmpty() }
         if (showStatus) {
             Icon(
                 imageVector = when (status) {
@@ -774,6 +779,14 @@ private fun ColumnScope.AnimeContentInfo(
             if (showReleaseYear) {
                 Text(
                     text = releaseYear.toString(),
+                    overflow = TextOverflow.Ellipsis,
+                    maxLines = 1,
+                )
+                DotSeparatorText()
+            }
+            if (ratingText != null) {
+                Text(
+                    text = ratingText,
                     overflow = TextOverflow.Ellipsis,
                     maxLines = 1,
                 )
