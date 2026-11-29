@@ -87,6 +87,8 @@ import eu.kanade.tachiyomi.util.system.copyToClipboard
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import mihon.app.di.appGraph
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.AttachMoney
@@ -578,6 +580,7 @@ private fun AnimeAndSourceTitlesLarge(
             author = anime.author,
             artist = anime.artist,
             status = anime.status,
+            releaseYear = anime.memo["release_year"]?.jsonPrimitive?.intOrNull,
             source = source,
             isStubSource = isStubSource,
             doSearch = doSearch,
@@ -621,6 +624,7 @@ private fun AnimeAndSourceTitlesSmall(
                 author = anime.author,
                 artist = anime.artist,
                 status = anime.status,
+                releaseYear = anime.memo["release_year"]?.jsonPrimitive?.intOrNull,
                 source = source,
                 isStubSource = isStubSource,
                 doSearch = doSearch,
@@ -635,6 +639,7 @@ private fun ColumnScope.AnimeContentInfo(
     author: String?,
     artist: String?,
     status: Long,
+    releaseYear: Int?,
     source: AnimeSource,
     isStubSource: Boolean,
     doSearch: (query: String, global: Boolean) -> Unit,
@@ -721,6 +726,7 @@ private fun ColumnScope.AnimeContentInfo(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val showStatus = status != SAnime.UNKNOWN.toLong()
+        val showReleaseYear = releaseYear != null && releaseYear > 0
         if (showStatus) {
             Icon(
                 imageVector = when (status) {
@@ -733,6 +739,14 @@ private fun ColumnScope.AnimeContentInfo(
                     SAnime.UPCOMING.toLong() -> MaterialSymbols.Rounded.CalendarClock
                     else -> MaterialSymbols.Rounded.Block
                 },
+                contentDescription = null,
+                modifier = Modifier
+                    .padding(end = 4.dp)
+                    .size(16.dp),
+            )
+        } else if (showReleaseYear) {
+            Icon(
+                imageVector = MaterialSymbols.Rounded.CalendarClock,
                 contentDescription = null,
                 modifier = Modifier
                     .padding(end = 4.dp)
@@ -752,6 +766,14 @@ private fun ColumnScope.AnimeContentInfo(
                         SAnime.UPCOMING.toLong() -> stringResource(AYMR.strings.upcoming)
                         else -> stringResource(MR.strings.unknown)
                     },
+                    overflow = TextOverflow.Ellipsis,
+                    maxLines = 1,
+                )
+                DotSeparatorText()
+            }
+            if (showReleaseYear) {
+                Text(
+                    text = releaseYear.toString(),
                     overflow = TextOverflow.Ellipsis,
                     maxLines = 1,
                 )
