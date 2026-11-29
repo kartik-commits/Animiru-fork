@@ -2054,6 +2054,18 @@ class PlayerViewModel(
                 val resolved = hosterLoader.getResolvedVideo(source, newVideo)
                 if (resolved != null && resolved.drm != null && resolved.initialized) {
                     withContext(Dispatchers.Main) {
+                        saveEpisodeProgress()
+                        stateData.value.currentEpisode?.let { currentEp ->
+                            val updatedEpUrl = Media3PlaybackUtils.withUpdatedVersionGuid(currentEp.url, versionGuid)
+                            if (updatedEpUrl != currentEp.url) {
+                                updateStateData { state ->
+                                    state.copy(
+                                        currentEpisode = state.currentEpisode?.copy(url = updatedEpUrl)
+                                            ?: currentEp.copy(url = updatedEpUrl),
+                                    )
+                                }
+                            }
+                        }
                         updateCurrentMedia3VideoState(resolved)
                         setMedia3Video(resolved, currentPos)
                         dismissSheet()
