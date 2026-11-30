@@ -87,7 +87,6 @@ fun CastSheets(
             )
         }
         CastSheet.Chapter -> {
-            if (castUiData.currentChapter == null) return
             ChaptersSheet(
                 chapters = castUiData.chapters,
                 currentChapter = castUiData.currentChapter,

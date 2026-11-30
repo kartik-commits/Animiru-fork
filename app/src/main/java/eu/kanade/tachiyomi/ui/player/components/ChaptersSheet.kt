@@ -44,7 +44,7 @@ import tachiyomi.presentation.core.i18n.stringResource
 @Composable
 fun ChaptersSheet(
     chapters: List<Segment>,
-    currentChapter: Segment,
+    currentChapter: Segment?,
     onClick: (Segment) -> Unit,
     onDismissRequest: () -> Unit,
     dismissSheet: Boolean,

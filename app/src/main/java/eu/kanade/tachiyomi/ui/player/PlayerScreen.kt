@@ -49,6 +49,7 @@ import eu.kanade.tachiyomi.ui.player.cast.components.CAST_PLAYBACK_MIN
 import eu.kanade.tachiyomi.ui.player.cast.components.CastDialogs
 import eu.kanade.tachiyomi.ui.player.cast.components.CastSheets
 import eu.kanade.tachiyomi.ui.player.components.BrightnessOverlay
+import eu.kanade.tachiyomi.ui.player.components.ChaptersSheet
 import eu.kanade.tachiyomi.ui.player.components.MpvSurface
 import eu.kanade.tachiyomi.ui.player.components.OrientationOverlay
 import eu.kanade.tachiyomi.ui.player.components.QualitySheet
@@ -131,7 +132,6 @@ fun PlayerScreen(
 
     BackHandler {
         if (!hasNavigatedBack) {
-            hasNavigatedBack = true
             if (!stateData.isCasting && stateData.isPipAvailable && !playbackData.paused &&
                 playerPreferences.pipOnExit.get() &&
                 uiData.sheetShown == Sheets.None &&
@@ -140,9 +140,23 @@ fun PlayerScreen(
             ) {
                 viewModel.handlePlayerEvent(PlayerEvent.EnterPip)
             } else {
+                hasNavigatedBack = true
                 viewModel.castManager.disconnect()
                 onBack()
             }
+        }
+    }
+
+    // Dismiss active overlays even if an overlay state lacks a modal surface.
+    BackHandler(
+        enabled = uiData.sheetShown != Sheets.None ||
+            uiData.panelShown != Panels.None ||
+            uiData.dialogShown != Dialogs.None,
+    ) {
+        when {
+            uiData.sheetShown != Sheets.None -> viewModel.setSheet(Sheets.None)
+            uiData.panelShown != Panels.None -> viewModel.setPanel(Panels.None)
+            uiData.dialogShown != Dialogs.None -> viewModel.setDialog(Dialogs.None)
         }
     }
 
@@ -442,6 +456,13 @@ fun PlayerScreen(
                     onDismissRequest = { viewModel.setSheet(Sheets.None) },
                     dismissSheet = uiData.dismissSheet,
                 )
+                Sheets.Chapters -> ChaptersSheet(
+                    chapters = stateData.chapters,
+                    currentChapter = stateData.currentChapter,
+                    onClick = { viewModel.selectChapter(stateData.chapters.indexOf(it)) },
+                    onDismissRequest = { viewModel.setSheet(Sheets.None) },
+                    dismissSheet = uiData.dismissSheet,
+                )
                 else -> Unit
             }
             PlayerDialogs(
@@ -461,7 +482,6 @@ fun PlayerScreen(
             )
             SystemAwakeOverlay(paused = playbackData.paused)
             BrightnessOverlay(brightness = playbackData.currentBrightness)
-            BackHandler(onBack = onBack)
             // <-- AM (MEDIA3_DRM_PLAYER)
         } else {
             val mpvVolume by viewModel.propFlow<Int>("volume").collectAsStateWithLifecycle()

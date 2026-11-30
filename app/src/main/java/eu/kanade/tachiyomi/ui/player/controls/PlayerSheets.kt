@@ -165,7 +165,6 @@ fun PlayerSheets(
         }
 
         Sheets.Chapters -> {
-            if (chapter == null) return
             ChaptersSheet(
                 chapters = chapters,
                 currentChapter = chapter,

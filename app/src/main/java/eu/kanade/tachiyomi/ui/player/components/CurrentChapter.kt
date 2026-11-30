@@ -101,23 +101,26 @@ fun CurrentChapter(
                     overflow = TextOverflow.Clip,
                     color = MaterialTheme.colorScheme.tertiary,
                 )
-                Text(
-                    text = Typography.bullet.toString(),
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 1,
-                    color = onBackground,
-                    overflow = TextOverflow.Clip,
-                )
-                Text(
-                    text = chapter.name.substringBeforeLast(ChapterUtils.ANIYOMI_CHAPTER_IDENTIFIER),
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    fontWeight = FontWeight.Bold,
-                    color = onBackground,
-                )
+                val chapterTitle = currentChapter.name.substringBeforeLast(ChapterUtils.ANIYOMI_CHAPTER_IDENTIFIER)
+                if (chapterTitle.isNotEmpty()) {
+                    Text(
+                        text = Typography.bullet.toString(),
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        color = onBackground,
+                        overflow = TextOverflow.Clip,
+                    )
+                    Text(
+                        text = chapterTitle,
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        fontWeight = FontWeight.Bold,
+                        color = onBackground,
+                    )
+                }
             }
         }
     }

@@ -1946,6 +1946,8 @@ class PlayerViewModel(
     }
 
     private var media3AniSkipAttemptedEpisodeId: Long? = null
+    private var media3ChaptersEpisodeId: Long? = null
+    private var media3ChaptersVideo: Video? = null
     private var media3PreferredSubtitleLang: String? = null
     private var isMedia3Suspended: Boolean = false
     private var media3WasPausedOnSuspend: Boolean = false
@@ -1956,11 +1958,36 @@ class PlayerViewModel(
         val posSec = (positionMs / 1000L).toInt()
         updatePlaybackData { it.copy(duration = durSec) }
         val currentEpId = episodeId
-        if (media3AniSkipAttemptedEpisodeId != currentEpId && durSec > 0) {
-            media3AniSkipAttemptedEpisodeId = currentEpId
-            loadAniSkip(0, durSec)
+        val currentVideo = stateData.value.currentVideo
+        if (durSec > 0 && (media3ChaptersEpisodeId != currentEpId || media3ChaptersVideo !== currentVideo)) {
+            media3ChaptersEpisodeId = currentEpId
+            media3ChaptersVideo = currentVideo
+            val videoStamps = formatVideoTimeStamps(currentVideo?.timestamps.orEmpty())
+            if (videoStamps.isNotEmpty() || stateData.value.aniskipChapters.isNotEmpty()) {
+                val merged = mergeMedia3Chapters(videoStamps, stateData.value.aniskipChapters, durSec)
+                updateStateData { it.copy(chapters = merged, currentChapter = null) }
+            }
+            if (media3AniSkipAttemptedEpisodeId != currentEpId) {
+                media3AniSkipAttemptedEpisodeId = currentEpId
+                loadAniSkip(videoStamps.size, durSec)
+            }
         }
         onSecondReached(posSec)
+    }
+
+    private fun mergeMedia3Chapters(
+        videoStamps: List<TimeStamp>,
+        aniSkipStamps: List<TimeStamp>,
+        duration: Int,
+    ): List<Segment> {
+        val dedupedAniSkip = aniSkipStamps.filter { ani ->
+            videoStamps.none { vid -> vid.type == ani.type }
+        }
+        return ChapterUtils.mergeChapters(
+            currentChapters = emptyList(),
+            stamps = videoStamps + dedupedAniSkip,
+            duration = duration,
+        ).map { it.toSegment() }
     }
 
     private fun media3OnChapterChanged(chapter: Segment?) {
@@ -2548,11 +2575,8 @@ class PlayerViewModel(
                     updateStateData { it.copy(aniskipChapters = stamps) }
                     if (stateData.value.isMedia3Playback) {
                         val dur = duration ?: playbackData.value.duration
-                        val merged = ChapterUtils.mergeChapters(
-                            currentChapters = emptyList(),
-                            stamps = stamps,
-                            duration = dur,
-                        ).map { it.toSegment() }
+                        val videoStamps = formatVideoTimeStamps(stateData.value.currentVideo?.timestamps.orEmpty())
+                        val merged = mergeMedia3Chapters(videoStamps, stamps, dur)
                         updateStateData { it.copy(chapters = merged) }
                     } else if (!stateData.value.isCasting) {
                         addTimeStamps(stamps)
@@ -2613,18 +2637,22 @@ class PlayerViewModel(
         setPropertyString("force-media-title", title)
     }
 
-    private fun setupChapters() {
-        val timeStamps = stateData.value.currentVideo?.timestamps?.takeIf { it.isNotEmpty() }
-            ?.map { timeStamp ->
-                if (timeStamp.name.isEmpty() && timeStamp.type != ChapterType.Other) {
-                    timeStamp.copy(
-                        name = timeStamp.type.getStringRes()?.let { context.stringResource(it) } ?: "",
-                    )
-                } else {
-                    timeStamp
-                }
+    private fun formatVideoTimeStamps(raw: List<TimeStamp>): List<TimeStamp> {
+        return raw.map { timeStamp ->
+            if (timeStamp.name.isEmpty() && timeStamp.type != ChapterType.Other) {
+                timeStamp.copy(
+                    name = timeStamp.type.getStringRes()?.let { context.stringResource(it) } ?: "",
+                )
+            } else {
+                timeStamp
             }
-            ?: return
+        }
+    }
+
+    private fun setupChapters() {
+        val timeStamps = formatVideoTimeStamps(
+            stateData.value.currentVideo?.timestamps.orEmpty(),
+        ).takeIf { it.isNotEmpty() } ?: return
 
         addTimeStamps(timeStamps)
     }
@@ -3048,6 +3076,8 @@ class PlayerViewModel(
     fun changeEpisode(episodeId: Long?, autoPlay: Boolean = false) {
         hasUpdatedSeen.set(false)
         media3AniSkipAttemptedEpisodeId = null
+        media3ChaptersEpisodeId = null
+        media3ChaptersVideo = null
         if (stateData.value.isCasting) {
             castManager.stopRemoteMediaClient()
             updateCastUiData { it.copy(isLoadingEpisode = true) }
@@ -3234,6 +3264,7 @@ class PlayerViewModel(
     }
 
     fun setSheet(sheet: Sheets) {
+        if (stateData.value.isMedia3Playback && sheet !in MEDIA3_SUPPORTED_SHEETS) return
         updateUiData { it.copy(sheetShown = sheet) }
         if (sheet == Sheets.None) {
             resetDismissSheet()
@@ -3250,6 +3281,7 @@ class PlayerViewModel(
     }
 
     fun setPanel(panel: Panels) {
+        if (stateData.value.isMedia3Playback && panel != Panels.None) return
         updateUiData { it.copy(panelShown = panel) }
         if (panel == Panels.None) {
             showControls()
@@ -3953,8 +3985,10 @@ class PlayerViewModel(
             stopRemotePlaybackSession()
         }
         stateData.value.currentEpisode?.let {
-            updateEpisodeProgress(it)
-            saveEpisodeProgress()
+            if (!uiData.value.isLoadingEpisode) {
+                updateEpisodeProgress(it)
+                saveEpisodeProgress()
+            }
             episodeToDownload?.let { toDownload ->
                 // viewModelScope is already cancelled here
                 appScope.launch { downloadManager.addDownloadsToStartOfQueue(listOf(toDownload)) }
@@ -4007,7 +4041,7 @@ class PlayerViewModel(
             }
         }
 
-        updateEpisodeProgress(currentEpisode)
+        updateEpisodeProgress(currentEpisode, allowZeroPosition = true)
 
         val inDownloadRange = position.toDouble() / duration > 0.35
         if (inDownloadRange) {
@@ -4037,9 +4071,10 @@ class PlayerViewModel(
      * Completing an episode is saved right away. Other changes are saved once the player settles on a second, or
      * when [saveWatchingProgress] is called, so going through the video doesn't write to the database on every second.
      */
-    private fun updateEpisodeProgress(episode: Episode) {
+    private fun updateEpisodeProgress(episode: Episode, allowZeroPosition: Boolean = false) {
         val stateData = stateData.value
-        val position = (playbackData.value.position * 1000).takeIf { it > 0 } ?: episode.lastSecondSeen
+        val currentPositionMs = playbackData.value.position * 1000
+        val position = if (currentPositionMs > 0 || allowZeroPosition) currentPositionMs else episode.lastSecondSeen
         val duration = (playbackData.value.duration * 1000).takeIf { it > 0 } ?: return
         if (stateData.incognitoMode) return
 
@@ -4846,5 +4881,14 @@ class PlayerViewModel(
         data class UpdateDiscordRPC(val paused: Boolean, val position: Int? = null) : Event
     }
 }
+
+private val MEDIA3_SUPPORTED_SHEETS = setOf(
+    Sheets.None,
+    Sheets.PlaybackSpeed,
+    Sheets.SubtitleTracks,
+    Sheets.AudioTracks,
+    Sheets.QualityTracks,
+    Sheets.Chapters,
+)
 
 private val PROGRESS_SAVE_DELAY = 2.seconds

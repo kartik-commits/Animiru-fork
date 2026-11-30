@@ -198,7 +198,11 @@ fun PlayerControls(
                     fadeOut(playerControlsExitAnimationSpec())
                 },
                 modifier = Modifier.constrainAs(seekbar) {
-                    bottom.linkTo(bottomLeftControls.top)
+                    if (uiData.controlsShown) {
+                        bottom.linkTo(bottomLeftControls.top)
+                    } else {
+                        bottom.linkTo(parent.bottom, MaterialTheme.padding.medium)
+                    }
                 },
             ) {
                 SeekbarWithTimers(
@@ -307,8 +311,13 @@ fun PlayerControls(
                     fadeOut(playerControlsExitAnimationSpec())
                 },
                 modifier = Modifier.constrainAs(skipButton) {
-                    end.linkTo(seekbar.end, MaterialTheme.padding.small)
-                    bottom.linkTo(seekbar.top)
+                    if (uiData.controlsShown || uiData.seekBarShown) {
+                        end.linkTo(seekbar.end, MaterialTheme.padding.small)
+                        bottom.linkTo(seekbar.top)
+                    } else {
+                        end.linkTo(parent.end, MaterialTheme.padding.medium)
+                        bottom.linkTo(parent.bottom, MaterialTheme.padding.large)
+                    }
                 },
             ) {
                 SkipIntroControls(
