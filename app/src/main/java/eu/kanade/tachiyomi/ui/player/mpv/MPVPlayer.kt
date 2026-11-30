@@ -192,6 +192,11 @@ class MPVPlayer(
             mpv.setPropertyString(it.property, it.value)
         }
 
+        requestAudioFocus()
+    }
+
+    fun requestAudioFocus() {
+        if (audioFocusRequest != null) return
         val request = AudioFocusRequestCompat.Builder(AudioManagerCompat.AUDIOFOCUS_GAIN).also {
             it.setAudioAttributes(
                 AudioAttributesCompat.Builder().setUsage(AudioAttributesCompat.USAGE_MEDIA)
@@ -203,6 +208,14 @@ class MPVPlayer(
             if (it == AudioManager.AUDIOFOCUS_REQUEST_FAILED) return@let
             audioFocusRequest = request
         }
+    }
+
+    fun abandonAudioFocus() {
+        audioFocusRequest?.let {
+            AudioManagerCompat.abandonAudioFocusRequest(audioManager, it)
+        }
+        audioFocusRequest = null
+        restoreAudioFocus = {}
     }
 
     private fun setupSubtitlesOptions() {
@@ -395,10 +408,7 @@ class MPVPlayer(
         if (isExiting) return
         isExiting = true
 
-        audioFocusRequest?.let {
-            AudioManagerCompat.abandonAudioFocusRequest(audioManager, it)
-        }
-        audioFocusRequest = null
+        abandonAudioFocus()
 
         handler.removeCallbacksAndMessages(null)
         mpv.removeObserver(this)

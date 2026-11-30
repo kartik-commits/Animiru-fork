@@ -87,12 +87,17 @@ fun ChapterTrack(
             .padding(vertical = MaterialTheme.padding.small, horizontal = MaterialTheme.padding.medium),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
+        val chapterTitle = chapter.name.substringBefore(ChapterUtils.ANIYOMI_CHAPTER_IDENTIFIER)
         Text(
-            stringResource(
-                AYMR.strings.player_sheets_track_title_wo_lang,
-                index + 1,
-                chapter.name.substringBefore(ChapterUtils.ANIYOMI_CHAPTER_IDENTIFIER),
-            ),
+            if (chapterTitle.isNotEmpty()) {
+                stringResource(
+                    AYMR.strings.player_sheets_track_title_wo_lang,
+                    index + 1,
+                    chapterTitle,
+                )
+            } else {
+                "#${index + 1}"
+            },
             fontStyle = if (selected) FontStyle.Italic else FontStyle.Normal,
             fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Normal,
             maxLines = 1,

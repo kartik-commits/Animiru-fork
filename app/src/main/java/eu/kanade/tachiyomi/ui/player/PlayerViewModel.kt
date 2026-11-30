@@ -519,19 +519,25 @@ class PlayerViewModel(
                 .launchIn(viewModelScope)
 
             propFlow<Int>("chapter")
-                .onEach { onChapterChanged(it) }
+                .onEach {
+                    if (!stateData.value.isMedia3Playback) onChapterChanged(it)
+                }
                 .launchIn(viewModelScope)
 
             propFlow<Int>("duration")
                 .filterNotNull()
                 .onEach { v ->
-                    updatePlaybackData { it.copy(duration = v) }
+                    if (!stateData.value.isMedia3Playback) {
+                        updatePlaybackData { it.copy(duration = v) }
+                    }
                 }
                 .launchIn(viewModelScope)
 
             propFlow<Int>("time-pos")
                 .filterNotNull()
-                .onEach { onSecondReached(it) }
+                .onEach {
+                    if (!stateData.value.isMedia3Playback) onSecondReached(it)
+                }
                 .launchIn(viewModelScope)
 
             propFlow<Int>("estimated-frame-count")
@@ -1852,6 +1858,7 @@ class PlayerViewModel(
         }
         pauseInternal(notifyRemoteSession = false)
         mpvCommand("stop")
+        player.abandonAudioFocus()
         onResetTransform()
         val externalDubs = video.audioTracks
         val currentAudioDubs = if (externalDubs.isNotEmpty()) {
@@ -1981,13 +1988,19 @@ class PlayerViewModel(
         duration: Int,
     ): List<Segment> {
         val dedupedAniSkip = aniSkipStamps.filter { ani ->
-            videoStamps.none { vid -> vid.type == ani.type }
+            videoStamps.none { vid -> vid.type.conflictsWith(ani.type) }
         }
         return ChapterUtils.mergeChapters(
             currentChapters = emptyList(),
             stamps = videoStamps + dedupedAniSkip,
             duration = duration,
         ).map { it.toSegment() }
+    }
+
+    private fun ChapterType.conflictsWith(other: ChapterType): Boolean {
+        if (this == other) return true
+        val openingTypes = setOf(ChapterType.Opening, ChapterType.MixedOp)
+        return this in openingTypes && other in openingTypes
     }
 
     private fun media3OnChapterChanged(chapter: Segment?) {
@@ -2232,6 +2245,7 @@ class PlayerViewModel(
         }
 
         updateStateData { it.copy(isStopped = false) }
+        player.requestAudioFocus()
         setHttpOptions(video)
         resumePosition?.let {
             mpvCommand("set", "start", it.toString())
@@ -4079,7 +4093,7 @@ class PlayerViewModel(
         if (stateData.incognitoMode) return
 
         if (pendingProgressEpisode != episode) saveEpisodeProgress()
-        val updatedEpisode = stateData.currentEpisode?.copy(
+        val updatedEpisode = (stateData.currentEpisode ?: episode).copy(
             lastSecondSeen = position,
             totalSeconds = duration,
             seen = episode.seen,
@@ -4088,7 +4102,7 @@ class PlayerViewModel(
 
         if (position >= duration * progress) {
             pendingProgressEpisode = null
-            writeEpisodeProgress(episode, onComplete = true)
+            writeEpisodeProgress(updatedEpisode, onComplete = true)
         } else {
             pendingProgressEpisode = updatedEpisode
 
@@ -4099,7 +4113,7 @@ class PlayerViewModel(
 
                 appScope.launch(Dispatchers.Main.immediate) {
                     historyWrites.withLock {
-                        updateHistory(updatedEpisode!!)
+                        updateHistory(updatedEpisode)
                     }
                 }
             }
