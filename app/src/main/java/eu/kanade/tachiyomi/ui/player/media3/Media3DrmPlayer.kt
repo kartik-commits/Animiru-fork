@@ -7,12 +7,14 @@ import android.os.Looper
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
+import androidx.media3.common.text.CueGroup
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
@@ -20,6 +22,9 @@ import androidx.media3.ui.PlayerView
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.model.VideoDrmScheme
 import okhttp3.Headers
+import java.lang.reflect.InvocationTargetException
+import java.lang.reflect.Proxy
+import java.util.IdentityHashMap
 
 // AM (MEDIA3_DRM_PLAYER) -->
 @OptIn(UnstableApi::class)
@@ -30,6 +35,7 @@ class Media3DrmPlayer(
     private val appContext = context.applicationContext
     private val mainHandler = Handler(Looper.getMainLooper())
     private var player: ExoPlayer? = null
+    private var displayPlayer: Player? = null
     private var playerView: PlayerView? = null
 
     private fun runOnMainThread(action: () -> Unit) {
@@ -42,7 +48,10 @@ class Media3DrmPlayer(
 
     fun attach(view: PlayerView) {
         playerView = view
-        view.player = player
+        val target = displayPlayer
+        if (view.player !== target) {
+            view.player = target
+        }
     }
 
     fun detach(view: PlayerView) {
@@ -77,7 +86,9 @@ class Media3DrmPlayer(
                 .setHandleAudioBecomingNoisy(true)
                 .build()
             player = engine
-            playerView?.player = engine
+            val wrapped = CueStackingPlayer(engine)
+            displayPlayer = wrapped
+            playerView?.player = wrapped
             engine.addListener(
                 object : Player.Listener {
                     override fun onPlaybackStateChanged(playbackState: Int) {
@@ -277,6 +288,7 @@ class Media3DrmPlayer(
             val position = engine.currentPosition.coerceAtLeast(0L)
             val duration = engine.duration.coerceAtLeast(0L)
             player = null
+            displayPlayer = null
             playerView?.player = null
             playerView?.keepScreenOn = false
             engine.stop()
@@ -294,6 +306,47 @@ class Media3DrmPlayer(
         fun onEnded()
         fun onError(errorCode: String)
         fun onReleased(positionMs: Long, durationMs: Long)
+    }
+
+    private class CueStackingPlayer(engine: ExoPlayer) : ForwardingPlayer(engine) {
+        private val wrappedListeners = IdentityHashMap<Player.Listener, Player.Listener>()
+
+        override fun getCurrentCues(): CueGroup {
+            val current = super.getCurrentCues()
+            return CueGroup(Media3SubtitleUtils.deoverlapCues(current.cues), current.presentationTimeUs)
+        }
+
+        override fun addListener(listener: Player.Listener) {
+            val wrapped = wrappedListeners.getOrPut(listener) {
+                Proxy.newProxyInstance(
+                    Player.Listener::class.java.classLoader,
+                    arrayOf(Player.Listener::class.java),
+                ) { _, method, args ->
+                    if (method.name == "onCues" && args?.size == 1 && args[0] is CueGroup) {
+                        val group = args[0] as CueGroup
+                        listener.onCues(
+                            CueGroup(
+                                Media3SubtitleUtils.deoverlapCues(group.cues),
+                                group.presentationTimeUs,
+                            ),
+                        )
+                        null
+                    } else {
+                        try {
+                            if (args == null) method.invoke(listener) else method.invoke(listener, *args)
+                        } catch (e: InvocationTargetException) {
+                            throw e.targetException
+                        }
+                    }
+                } as Player.Listener
+            }
+            super.addListener(wrapped)
+        }
+
+        override fun removeListener(listener: Player.Listener) {
+            val wrapped = wrappedListeners.remove(listener)
+            super.removeListener(wrapped ?: listener)
+        }
     }
 }
 
