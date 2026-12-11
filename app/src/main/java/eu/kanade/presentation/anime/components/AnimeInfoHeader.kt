@@ -82,7 +82,6 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.data.coil.useBackground
-import eu.kanade.tachiyomi.source.getNameForAnimeInfo
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
@@ -135,6 +134,7 @@ fun AnimeInfoBox(
     appBarPadding: Dp,
     anime: Anime,
     source: AnimeSource,
+    sourceName: String,
     isStubSource: Boolean,
     onCoverClick: () -> Unit,
     doSearch: (query: String, global: Boolean) -> Unit,
@@ -175,6 +175,7 @@ fun AnimeInfoBox(
                     appBarPadding = appBarPadding,
                     anime = anime,
                     source = source,
+                    sourceName = sourceName,
                     isStubSource = isStubSource,
                     onCoverClick = onCoverClick,
                     doSearch = doSearch,
@@ -184,6 +185,7 @@ fun AnimeInfoBox(
                     appBarPadding = appBarPadding,
                     anime = anime,
                     source = source,
+                    sourceName = sourceName,
                     isStubSource = isStubSource,
                     onCoverClick = onCoverClick,
                     doSearch = doSearch,
@@ -556,6 +558,7 @@ private fun AnimeAndSourceTitlesLarge(
     appBarPadding: Dp,
     anime: Anime,
     source: AnimeSource,
+    sourceName: String,
     isStubSource: Boolean,
     onCoverClick: () -> Unit,
     doSearch: (query: String, global: Boolean) -> Unit,
@@ -584,6 +587,7 @@ private fun AnimeAndSourceTitlesLarge(
             releaseYear = anime.memo["release_year"]?.jsonPrimitive?.intOrNull,
             maturityRating = anime.memo["maturity_rating"]?.jsonPrimitive?.contentOrNull,
             source = source,
+            sourceName = sourceName,
             isStubSource = isStubSource,
             doSearch = doSearch,
             textAlign = TextAlign.Center,
@@ -596,6 +600,7 @@ private fun AnimeAndSourceTitlesSmall(
     appBarPadding: Dp,
     anime: Anime,
     source: AnimeSource,
+    sourceName: String,
     isStubSource: Boolean,
     onCoverClick: () -> Unit,
     doSearch: (query: String, global: Boolean) -> Unit,
@@ -629,6 +634,7 @@ private fun AnimeAndSourceTitlesSmall(
                 releaseYear = anime.memo["release_year"]?.jsonPrimitive?.intOrNull,
                 maturityRating = anime.memo["maturity_rating"]?.jsonPrimitive?.contentOrNull,
                 source = source,
+                sourceName = sourceName,
                 isStubSource = isStubSource,
                 doSearch = doSearch,
             )
@@ -645,6 +651,7 @@ private fun ColumnScope.AnimeContentInfo(
     releaseYear: Int?,
     maturityRating: String?,
     source: AnimeSource,
+    sourceName: String,
     isStubSource: Boolean,
     doSearch: (query: String, global: Boolean) -> Unit,
     textAlign: TextAlign? = LocalTextStyle.current.textAlign,
@@ -803,7 +810,7 @@ private fun ColumnScope.AnimeContentInfo(
                 )
             }
             Text(
-                text = source.getNameForAnimeInfo(),
+                text = sourceName,
                 modifier = Modifier.clickableNoIndication {
                     doSearch(source.query(), false)
                 },

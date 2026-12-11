@@ -19,8 +19,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import mihon.app.di.appGraph
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 
 interface SecureActivityDelegate {
     // AM (MEDIA3_PROTOTYPE) -->
@@ -90,12 +88,12 @@ class SecureActivityDelegateImpl : SecureActivityDelegate, DefaultLifecycleObser
     override fun registerSecureActivity(activity: AppCompatActivity, forceSecure: Boolean) {
         this.activity = activity
         this.forceSecure = forceSecure
-        Injekt.get<Context>().appGraph.inject(this)
         activity.lifecycle.addObserver(this)
     }
     // <-- AM (MEDIA3_PROTOTYPE)
 
     override fun onCreate(owner: LifecycleOwner) {
+        activity.appGraph.inject(this)
         setSecureScreen()
     }
 

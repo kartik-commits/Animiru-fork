@@ -14,6 +14,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ### Fixed
 - Fix downloads being removed even if "After watching automatically delete" is disabled ([@Secozzi](https://github.com/Secozzi)) ([#283](https://github.com/animiruorg/Animiru/pull/283))
 
+### Other
+- Merge from mihon ([@Secozzi](https://github.com/Secozzi)) ([#287](https://github.com/animiruorg/Animiru/pull/287))
+
 ## [v0.20.2.0] - 2026-11-29
 ### Added
 - Add Watchlist chip between Latest and Filter on source browse screen when supported by the source
