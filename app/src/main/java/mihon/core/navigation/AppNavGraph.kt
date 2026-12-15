@@ -8,6 +8,7 @@ import eu.kanade.presentation.more.settings.screen.SettingsAppearanceScreen
 import eu.kanade.presentation.more.settings.screen.SettingsBrowseScreen
 import eu.kanade.presentation.more.settings.screen.SettingsConnectionScreen
 import eu.kanade.presentation.more.settings.screen.SettingsDataScreen
+import eu.kanade.presentation.more.settings.screen.SettingsDiscordScreen
 import eu.kanade.presentation.more.settings.screen.SettingsDownloadScreen
 import eu.kanade.presentation.more.settings.screen.SettingsLibraryScreen
 import eu.kanade.presentation.more.settings.screen.SettingsMainScreen
@@ -246,6 +247,9 @@ fun EntryProviderScope<NavKey>.appEntries() {
     // AM -->
     entry<SettingsConnectionScreen> {
         SettingsConnectionScreen.Content()
+    }
+    entry<SettingsDiscordScreen> {
+        SettingsDiscordScreen.Content()
     }
     // <-- AM
     entry<SettingsDataScreen> {

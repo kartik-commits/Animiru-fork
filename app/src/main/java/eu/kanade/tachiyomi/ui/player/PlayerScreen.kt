@@ -135,7 +135,7 @@ fun PlayerScreen(
 
     var hasNavigatedBack by remember { mutableStateOf(false) }
 
-    BackHandler {
+    BackHandler(enabled = !hasNavigatedBack) {
         if (!hasNavigatedBack) {
             if (!stateData.isCasting && stateData.isPipAvailable && !playbackData.paused &&
                 playerPreferences.pipOnExit.get() &&
