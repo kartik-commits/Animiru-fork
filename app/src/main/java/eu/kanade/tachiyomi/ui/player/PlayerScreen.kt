@@ -406,7 +406,7 @@ fun PlayerScreen(
                     mpvVolume = null,
                     pausedForCache = null,
                     coreIdle = null,
-                    readAhead = null,
+                    readAhead = playbackData.media3ReadAheadSeconds,
                     remaining = (playbackData.duration - playbackData.position).coerceAtLeast(0),
                     playbackSpeed = uiData.playerSpeedPref,
                     capabilities = PlayerControlCapabilities.Media3Drm.copy(

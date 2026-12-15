@@ -1940,7 +1940,11 @@ class PlayerViewModel(
             )
             media3ProgressJob = viewModelScope.launch {
                 while (stateData.value.isMedia3Playback) {
-                    updateMedia3Progress(media3Player.currentPositionMs(), media3Player.durationMs())
+                    updateMedia3Progress(
+                        positionMs = media3Player.currentPositionMs(),
+                        durationMs = media3Player.durationMs(),
+                        bufferedPositionMs = media3Player.bufferedPositionMs(),
+                    )
                     delay(1.seconds)
                 }
             }
@@ -1960,11 +1964,12 @@ class PlayerViewModel(
     private var isMedia3Suspended: Boolean = false
     private var media3WasPausedOnSuspend: Boolean = false
 
-    private fun updateMedia3Progress(positionMs: Long, durationMs: Long) {
+    private fun updateMedia3Progress(positionMs: Long, durationMs: Long, bufferedPositionMs: Long = 0L) {
         if (durationMs <= 0L) return
         val durSec = (durationMs / 1000L).toInt()
         val posSec = (positionMs / 1000L).toInt()
-        updatePlaybackData { it.copy(duration = durSec) }
+        val readAheadSec = (bufferedPositionMs / 1000f).coerceIn(0f, durSec.toFloat())
+        updatePlaybackData { it.copy(duration = durSec, media3ReadAheadSeconds = readAheadSec) }
         val currentEpId = episodeId
         val currentVideo = stateData.value.currentVideo
         if (durSec > 0 && (media3ChaptersEpisodeId != currentEpId || media3ChaptersVideo !== currentVideo)) {
@@ -4852,6 +4857,7 @@ class PlayerViewModel(
         val isSeekingForwards: Boolean = false,
         val gestureSeekAmount: Pair<Int, Int>? = null,
         val remainingTime: Int = 0,
+        val media3ReadAheadSeconds: Float = 0f,
         val netflixTimeout: Int? = null,
     )
 

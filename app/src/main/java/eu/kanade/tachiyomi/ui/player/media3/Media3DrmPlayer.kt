@@ -197,6 +197,8 @@ class Media3DrmPlayer(
 
     fun currentPositionMs(): Long = player?.currentPosition?.coerceAtLeast(0L) ?: 0L
 
+    fun bufferedPositionMs(): Long = player?.bufferedPosition?.coerceAtLeast(0L) ?: 0L
+
     fun durationMs(): Long = player?.duration?.coerceAtLeast(0L) ?: 0L
 
     fun seekTo(positionSeconds: Int) {
