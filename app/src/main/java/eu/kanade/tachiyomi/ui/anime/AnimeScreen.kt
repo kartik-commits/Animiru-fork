@@ -303,6 +303,7 @@ fun AnimeScreen(
         onSeasonClicked = {
             navigator.push(AnimeRoute(it.id))
         },
+        onSelectSeason = viewModel::selectSeason,
         onContinueWatchingClicked = {
             scope.launch(Dispatchers.IO) {
                 val episode = viewModel.getNextUnseenEpisode(it.anime)
