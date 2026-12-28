@@ -54,6 +54,8 @@ import mihon.feature.migration.dialog.MigrateAnimeDialog
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.BookmarkAdd
 import mihon.icons.materialsymbols.rounded.FilterList
+import mihon.icons.materialsymbols.rounded.PlayCircle
+import mihon.icons.materialsymbols.rounded.Star
 import mihon.icons.materialsymbols.rounded.Verified
 import mihon.icons.materialsymbols.roundedfilled.Favorite
 import mihon.presentation.core.util.collectAsLazyPagingItems
@@ -207,7 +209,41 @@ fun BrowseSourceScreen(
                             },
                         )
                     }
-                    if (state.filters.isNotEmpty()) {
+                    if (state.supportsContinueWatching) {
+                        FilterChip(
+                            selected = state.listing is Listing.ContinueWatching,
+                            onClick = viewModel::selectContinueWatching,
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = MaterialSymbols.Rounded.PlayCircle,
+                                    contentDescription = null,
+                                    modifier = Modifier
+                                        .size(FilterChipDefaults.IconSize),
+                                )
+                            },
+                            label = {
+                                Text(text = "Continue Watching")
+                            },
+                        )
+                    }
+                    if (state.supportsRecommendations) {
+                        FilterChip(
+                            selected = state.listing is Listing.Recommendations,
+                            onClick = viewModel::selectRecommendations,
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = MaterialSymbols.Rounded.Star,
+                                    contentDescription = null,
+                                    modifier = Modifier
+                                        .size(FilterChipDefaults.IconSize),
+                                )
+                            },
+                            label = {
+                                Text(text = "Recommendations")
+                            },
+                        )
+                    }
+                    if (state.hasNonFeedFilters) {
                         FilterChip(
                             selected = state.listing is Listing.Search,
                             onClick = viewModel::openFilterSheet,
@@ -270,8 +306,9 @@ fun BrowseSourceScreen(
                 onDismissRequest = onDismissRequest,
                 filters = state.filters,
                 onReset = viewModel::resetFilters,
-                onFilter = { viewModel.search(filters = state.filters) },
+                onFilter = viewModel::applySearchFilters,
                 onUpdate = viewModel::setFilters,
+                hiddenFeedFilters = BrowseSourceViewModel.FEED_FILTER_NAMES,
             )
         }
 

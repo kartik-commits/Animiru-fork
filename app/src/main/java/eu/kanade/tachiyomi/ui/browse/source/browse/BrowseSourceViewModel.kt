@@ -188,20 +188,39 @@ class BrowseSourceViewModel(
         state.update { it.copy(listing = listing, toolbarQuery = null) }
     }
 
-    fun selectWatchlist() {
+    private fun selectFeedFilter(
+        filterName: String,
+        toListing: (AnimeFilterList) -> Listing,
+    ) {
         val source = source ?: return
-        val watchlistFilters = source.getFilterList().apply {
+        val feedFilters = source.getFilterList().apply {
             filterIsInstance<AnimeFilter.CheckBox>()
-                .firstOrNull { it.name.equals("Watchlist", ignoreCase = true) }
+                .firstOrNull { it.name.equals(filterName, ignoreCase = true) }
                 ?.state = true
         }
         state.update {
             it.copy(
-                filters = watchlistFilters,
-                listing = Listing.Watchlist(watchlistFilters),
+                filters = feedFilters,
+                listing = toListing(feedFilters),
                 toolbarQuery = null,
             )
         }
+    }
+
+    fun selectWatchlist() = selectFeedFilter(WATCHLIST_FILTER, Listing::Watchlist)
+
+    fun selectContinueWatching() = selectFeedFilter(CONTINUE_WATCHING_FILTER, Listing::ContinueWatching)
+
+    fun selectRecommendations() = selectFeedFilter(RECOMMENDATIONS_FILTER, Listing::Recommendations)
+
+    fun applySearchFilters() {
+        val updatedFilters = state.value.filters.apply {
+            filterIsInstance<AnimeFilter.CheckBox>()
+                .filter { filter -> FEED_FILTER_NAMES.any { filter.name.equals(it, ignoreCase = true) } }
+                .forEach { it.state = false }
+        }
+        state.update { it.copy(filters = updatedFilters) }
+        search(filters = updatedFilters)
     }
 
     fun setFilters(filters: AnimeFilterList) {
@@ -387,6 +406,12 @@ class BrowseSourceViewModel(
         data class Watchlist(
             override val filters: AnimeFilterList,
         ) : Listing(query = "", filters = filters)
+        data class ContinueWatching(
+            override val filters: AnimeFilterList,
+        ) : Listing(query = "", filters = filters)
+        data class Recommendations(
+            override val filters: AnimeFilterList,
+        ) : Listing(query = "", filters = filters)
         data class Search(
             override val query: String?,
             override val filters: AnimeFilterList,
@@ -423,8 +448,27 @@ class BrowseSourceViewModel(
         val dialog: Dialog? = null,
     ) {
         val isUserQuery get() = listing is Listing.Search && !listing.query.isNullOrEmpty()
-        val supportsWatchlist get() = filters.any {
-            it is AnimeFilter.CheckBox && it.name.equals("Watchlist", ignoreCase = true)
+        val supportsWatchlist get() = hasFeedCheckbox(WATCHLIST_FILTER)
+        val supportsContinueWatching get() = hasFeedCheckbox(CONTINUE_WATCHING_FILTER)
+        val supportsRecommendations get() = hasFeedCheckbox(RECOMMENDATIONS_FILTER)
+        val hasNonFeedFilters get() = filters.any { filter ->
+            filter !is AnimeFilter.CheckBox ||
+                FEED_FILTER_NAMES.none { filter.name.equals(it, ignoreCase = true) }
         }
+
+        private fun hasFeedCheckbox(name: String): Boolean = filters.any {
+            it is AnimeFilter.CheckBox && it.name.equals(name, ignoreCase = true)
+        }
+    }
+
+    companion object {
+        const val WATCHLIST_FILTER = "Watchlist"
+        const val CONTINUE_WATCHING_FILTER = "Continue Watching"
+        const val RECOMMENDATIONS_FILTER = "Recommendations"
+        val FEED_FILTER_NAMES = setOf(
+            WATCHLIST_FILTER,
+            CONTINUE_WATCHING_FILTER,
+            RECOMMENDATIONS_FILTER,
+        )
     }
 }

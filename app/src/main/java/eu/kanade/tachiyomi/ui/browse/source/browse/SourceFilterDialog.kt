@@ -38,6 +38,7 @@ fun SourceFilterDialog(
     onReset: () -> Unit,
     onFilter: () -> Unit,
     onUpdate: (AnimeFilterList) -> Unit,
+    hiddenFeedFilters: Set<String> = emptySet(),
 ) {
     val updateFilters = { onUpdate(filters) }
 
@@ -70,7 +71,12 @@ fun SourceFilterDialog(
                 HorizontalDivider()
             }
 
-            items(filters) {
+            items(
+                filters.filterNot { filter ->
+                    filter is AnimeFilter.CheckBox &&
+                        hiddenFeedFilters.any { filter.name.equals(it, ignoreCase = true) }
+                },
+            ) {
                 FilterItem(it, updateFilters)
             }
         }
