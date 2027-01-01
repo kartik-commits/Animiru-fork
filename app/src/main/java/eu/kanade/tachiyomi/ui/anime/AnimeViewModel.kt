@@ -2141,6 +2141,7 @@ class AnimeViewModel(
                                     count = startMissingCount,
                                 )
                             } else if (after == null && before != null &&
+                                processedEpisodes.size > 1 &&
                                 before.episode.episodeNumber == minEpisodeNumber
                             ) {
                                 EpisodeList.MissingCount(
