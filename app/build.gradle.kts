@@ -29,8 +29,8 @@ android {
     defaultConfig {
         applicationId = "xyz.Quickdev.Animiru.mi"
 
-        versionCode = 159
-        versionName = "0.20.2.0"
+        versionCode = 160
+        versionName = "0.20.3.0"
 
         buildConfigField("boolean", "UPDATER_ENABLED", "${Config.enableUpdater}")
         // AM -->

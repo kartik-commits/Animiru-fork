@@ -11,20 +11,36 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Other` - for technical stuff.
 
 ## [Unreleased]
+
+## [v0.20.3.0] - 2027-01-01
 ### Added
-- Added MPVStreamable interface for extensions ([@Secozzi](https://github.com/Secozzi)) ([#282](https://github.com/animiruorg/Animiru/pull/282))
-- Added option to not show video over display corners ([@Secozzi](https://github.com/Secozzi)) ([#291](https://github.com/animiruorg/Animiru/pull/291))
-- Added airing calendar in favour of predicted next release ([@Secozzi](https://github.com/Secozzi)) ([#293](https://github.com/animiruorg/Animiru/pull/293))
-- Added per-track ffmpegStreamArgs for videos ([@Secozzi](https://github.com/Secozzi)) ([#295](https://github.com/animiruorg/Animiru/pull/295))
+- Add `Continue Watching` and `Recommendations` browse chips next to `Watchlist` and hide promoted feed checkboxes from the filter dialog
+- Add `SourceRatingsSync` reflection bridge for series star ratings and episode thumbs up/down without changing `source-api`
+- Display average, total, and user star ratings on `AnimeInfoHeader` with a 5-star rating dialog gated on `canRateContent`
+- Add player thumbs up/down buttons before PiP, synced after `resolveVideo` and dub switches, serialized with a `Mutex`, and skipped in incognito mode
+- Wire Media3 buffered position into seekbar `readAhead` and add chapter, skip intro, and sheet fixes for Media3
+- Add `MPVStreamable` interface for extensions ([@Secozzi](https://github.com/Secozzi)) ([#282](https://github.com/animiruorg/Animiru/pull/282))
+- Add option to not show video over display corners ([@Secozzi](https://github.com/Secozzi)) ([#291](https://github.com/animiruorg/Animiru/pull/291))
+- Add airing calendar replacing predicted next release ([@Secozzi](https://github.com/Secozzi)) ([#293](https://github.com/animiruorg/Animiru/pull/293))
+- Add per-track `ffmpegStreamArgs` for videos ([@Secozzi](https://github.com/Secozzi)) ([#295](https://github.com/animiruorg/Animiru/pull/295))
 
 ### Removed
-- Remove mullvad dns over https option ([@Secozzi](https://github.com/Secozzi)) ([#290](https://github.com/animiruorg/Animiru/pull/290))
+- Remove Mullvad DNS over HTTPS option ([@Secozzi](https://github.com/Secozzi)) ([#290](https://github.com/animiruorg/Animiru/pull/290))
 
 ### Fixed
-- Fix downloads being removed even if "After watching automatically delete" is disabled ([@Secozzi](https://github.com/Secozzi)) ([#283](https://github.com/animiruorg/Animiru/pull/283))
-- Fix gesture settings not being respected ([@Secozzi](https://github.com/Secozzi)) ([#289](https://github.com/animiruorg/Animiru/pull/289))
-- Fix "Show seekbar when seeking" setting and always show delta on horizontal swipe ([@Secozzi](https://github.com/Secozzi)) ([#289](https://github.com/animiruorg/Animiru/pull/289))
-- Fix display over cutout not working ([@Secozzi](https://github.com/Secozzi)) ([#291](https://github.com/animiruorg/Animiru/pull/291))
+- Prevent duplicate `missing-count-start-<id>` `LazyGrid` keys on single-episode seasons numbered above 1
+- Merge `localAnime.memo` and `remoteAnime.memo` in `UpdateAnimeFromRemote` so transient refresh failures keep cached ratings
+- Allow standard trackers on seasonal anime
+- Wire `onSelectSeason` callback in Navigation3 `AnimeScreen`
+- Register `SettingsDiscordScreen` and fix player back exit
+- Compute remaining time for Media3 seekbar timer
+- Stack overlapping simultaneous Media3 subtitle cues
+- Fix completion sync state and MPV audio focus overlap
+- Fix airing time string for entries with episode count ([@Secozzi](https://github.com/Secozzi)) ([#294](https://github.com/animiruorg/Animiru/pull/294))
+- Fix More tab hold reselect and audio channel enum
+- Fix downloads being removed when "After watching automatically delete" is disabled ([@Secozzi](https://github.com/Secozzi)) ([#283](https://github.com/animiruorg/Animiru/pull/283))
+- Fix gesture settings and seekbar swipe delta ([@Secozzi](https://github.com/Secozzi)) ([#289](https://github.com/animiruorg/Animiru/pull/289))
+- Fix display over cutout ([@Secozzi](https://github.com/Secozzi)) ([#291](https://github.com/animiruorg/Animiru/pull/291))
 
 ### Other
 - Merge from mihon ([@Secozzi](https://github.com/Secozzi)) ([#287](https://github.com/animiruorg/Animiru/pull/287))
