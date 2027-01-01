@@ -7,6 +7,7 @@ import androidx.compose.animation.graphics.res.animatedVectorResource
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -26,6 +28,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.CircularProgressIndicator
@@ -52,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
@@ -82,13 +86,17 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.data.coil.useBackground
+import eu.kanade.tachiyomi.util.source.RemoteContentRating
+import eu.kanade.tachiyomi.util.source.SourceRatingsSync
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.floatOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 import mihon.app.di.appGraph
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.AttachMoney
@@ -105,6 +113,7 @@ import mihon.icons.materialsymbols.rounded.Sync
 import mihon.icons.materialsymbols.roundedfilled.Brush
 import mihon.icons.materialsymbols.roundedfilled.Favorite
 import mihon.icons.materialsymbols.roundedfilled.Pause
+import mihon.icons.materialsymbols.roundedfilled.Star
 import mihon.icons.materialsymbols.roundedfilled.Warning
 import org.intellij.markdown.MarkdownElementTypes
 import org.intellij.markdown.MarkdownTokenTypes
@@ -123,6 +132,7 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.util.clickableNoIndication
 import tachiyomi.presentation.core.util.secondaryItemAlpha
+import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -137,6 +147,7 @@ fun AnimeInfoBox(
     isStubSource: Boolean,
     onCoverClick: () -> Unit,
     doSearch: (query: String, global: Boolean) -> Unit,
+    onRatingClicked: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier) {
@@ -178,6 +189,7 @@ fun AnimeInfoBox(
                     isStubSource = isStubSource,
                     onCoverClick = onCoverClick,
                     doSearch = doSearch,
+                    onRatingClicked = onRatingClicked,
                 )
             } else {
                 AnimeAndSourceTitlesLarge(
@@ -188,6 +200,7 @@ fun AnimeInfoBox(
                     isStubSource = isStubSource,
                     onCoverClick = onCoverClick,
                     doSearch = doSearch,
+                    onRatingClicked = onRatingClicked,
                 )
             }
         }
@@ -534,6 +547,7 @@ private fun AnimeAndSourceTitlesLarge(
     isStubSource: Boolean,
     onCoverClick: () -> Unit,
     doSearch: (query: String, global: Boolean) -> Unit,
+    onRatingClicked: (() -> Unit)? = null,
 ) {
     Column(
         modifier = Modifier
@@ -558,6 +572,10 @@ private fun AnimeAndSourceTitlesLarge(
             status = anime.status,
             releaseYear = anime.memo["release_year"]?.jsonPrimitive?.intOrNull,
             maturityRating = anime.memo["maturity_rating"]?.jsonPrimitive?.contentOrNull,
+            ratingAverage = anime.memo[RemoteContentRating.KEY_AVERAGE]?.jsonPrimitive?.floatOrNull,
+            ratingTotal = anime.memo[RemoteContentRating.KEY_TOTAL]?.jsonPrimitive?.longOrNull,
+            userRating = anime.memo[RemoteContentRating.KEY_USER_RATING]?.jsonPrimitive?.intOrNull ?: 0,
+            onRatingClicked = onRatingClicked,
             source = source,
             sourceName = sourceName,
             isStubSource = isStubSource,
@@ -576,6 +594,7 @@ private fun AnimeAndSourceTitlesSmall(
     isStubSource: Boolean,
     onCoverClick: () -> Unit,
     doSearch: (query: String, global: Boolean) -> Unit,
+    onRatingClicked: (() -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier
@@ -605,6 +624,10 @@ private fun AnimeAndSourceTitlesSmall(
                 status = anime.status,
                 releaseYear = anime.memo["release_year"]?.jsonPrimitive?.intOrNull,
                 maturityRating = anime.memo["maturity_rating"]?.jsonPrimitive?.contentOrNull,
+                ratingAverage = anime.memo[RemoteContentRating.KEY_AVERAGE]?.jsonPrimitive?.floatOrNull,
+                ratingTotal = anime.memo[RemoteContentRating.KEY_TOTAL]?.jsonPrimitive?.longOrNull,
+                userRating = anime.memo[RemoteContentRating.KEY_USER_RATING]?.jsonPrimitive?.intOrNull ?: 0,
+                onRatingClicked = onRatingClicked,
                 source = source,
                 sourceName = sourceName,
                 isStubSource = isStubSource,
@@ -622,6 +645,10 @@ private fun ColumnScope.AnimeContentInfo(
     status: Long,
     releaseYear: Int?,
     maturityRating: String?,
+    ratingAverage: Float?,
+    ratingTotal: Long?,
+    userRating: Int,
+    onRatingClicked: (() -> Unit)?,
     source: AnimeSource,
     sourceName: String,
     isStubSource: Boolean,
@@ -788,6 +815,57 @@ private fun ColumnScope.AnimeContentInfo(
                 },
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 1,
+            )
+        }
+    }
+
+    val hasStats = (ratingTotal ?: 0L) > 0L && (ratingAverage ?: 0f) > 0f
+    if (hasStats || userRating > 0 || onRatingClicked != null) {
+        Spacer(modifier = Modifier.height(2.dp))
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .then(
+                    if (onRatingClicked != null) {
+                        Modifier.clickable(onClick = onRatingClicked)
+                    } else {
+                        Modifier
+                    },
+                )
+                .heightIn(min = 36.dp)
+                .padding(horizontal = 6.dp, vertical = 4.dp)
+                .secondaryItemAlpha(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Icon(
+                imageVector = MaterialSymbols.RoundedFilled.Star,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+                tint = if (userRating > 0) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    LocalContentColor.current
+                },
+            )
+            val label = when {
+                hasStats -> buildString {
+                    append(String.format(Locale.US, "%.1f", ratingAverage))
+                    append(" (")
+                    append(SourceRatingsSync.formatCount(ratingTotal!!))
+                    append(")")
+                    if (userRating > 0) {
+                        append(" · You: $userRating★")
+                    }
+                }
+                userRating > 0 -> "You: $userRating★"
+                else -> "Rate"
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

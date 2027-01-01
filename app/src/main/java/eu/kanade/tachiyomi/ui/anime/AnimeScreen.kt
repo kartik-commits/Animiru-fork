@@ -3,7 +3,19 @@ package eu.kanade.tachiyomi.ui.anime
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -11,10 +23,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.result.LocalResultEventBus
@@ -47,6 +62,8 @@ import eu.kanade.tachiyomi.source.isSourceForTorrents
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSearchEvent
 import eu.kanade.tachiyomi.ui.home.TabEvent
 import eu.kanade.tachiyomi.ui.main.MainActivity
+import eu.kanade.tachiyomi.util.source.RemoteContentRating
+import eu.kanade.tachiyomi.util.source.SourceRatingsSync
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import eu.kanade.tachiyomi.util.system.launchOrToast
 import eu.kanade.tachiyomi.util.system.startActivityOrToast
@@ -56,6 +73,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import logcat.LogPriority
 import mihon.app.di.appGraph
 import mihon.core.navigation.AnimeNotesRoute
@@ -75,6 +94,9 @@ import mihon.core.navigation.SourcePreferencesRoute
 import mihon.core.navigation.TrackInfoDialogRoute
 import mihon.core.navigation.WebViewRoute
 import mihon.feature.migration.dialog.MigrateAnimeDialog
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.Star
+import mihon.icons.materialsymbols.roundedfilled.Star
 import mihon.presentation.core.util.isTabletUi
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
@@ -282,6 +304,9 @@ fun AnimeScreen(
         // AM (CUSTOM_INFORMATION) -->
         onEditInfoClicked = viewModel::showEditAnimeInfoDialog,
         // <-- AM (CUSTOM_INFORMATION)
+        onRatingClicked = viewModel::showRateAnimeDialog.takeIf {
+            SourceRatingsSync.supportsContentRating(successState.source, successState.anime.url)
+        },
         onMultiBookmarkClicked = viewModel::bookmarkEpisodes,
         // AY -->
         onMultiFillermarkClicked = viewModel::fillermarkEpisodes,
@@ -512,6 +537,74 @@ fun AnimeScreen(
             )
         }
         // <-- AM (CUSTOM_INFORMATION)
+        AnimeViewModel.Dialog.RateAnime -> {
+            val initialRating = remember(successState.anime.memo) {
+                successState.anime.memo[RemoteContentRating.KEY_USER_RATING]?.jsonPrimitive?.intOrNull ?: 0
+            }
+            var selectedRating by remember(initialRating) { mutableStateOf(initialRating) }
+            AlertDialog(
+                onDismissRequest = onDismissRequest,
+                title = { Text(text = "Rate ${successState.anime.title}") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = if (initialRating > 0) {
+                                "Current: $initialRating★"
+                            } else {
+                                "Tap a star to rate"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            for (star in 1..5) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clip(CircleShape)
+                                        .clickable { selectedRating = star },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        imageVector = if (star <= selectedRating) {
+                                            MaterialSymbols.RoundedFilled.Star
+                                        } else {
+                                            MaterialSymbols.Rounded.Star
+                                        },
+                                        contentDescription = "$star stars",
+                                        tint = if (star <= selectedRating) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                        modifier = Modifier.size(32.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = selectedRating in 1..5 && selectedRating != initialRating,
+                        onClick = {
+                            viewModel.rateAnime(selectedRating)
+                            onDismissRequest()
+                        },
+                    ) {
+                        Text(text = "Save")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = onDismissRequest) {
+                        Text(text = "Cancel")
+                    }
+                },
+            )
+        }
     }
 
     if (showScanlatorsDialog) {

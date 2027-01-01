@@ -71,6 +71,7 @@ import eu.kanade.tachiyomi.source.getNameForAnimeInfo
 import eu.kanade.tachiyomi.util.episode.getNextUnseen
 import eu.kanade.tachiyomi.util.removeCovers
 import eu.kanade.tachiyomi.util.removeThumbnail
+import eu.kanade.tachiyomi.util.source.SourceRatingsSync
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.trimOrNull
 import kotlinx.coroutines.CoroutineScope
@@ -1914,6 +1915,7 @@ class AnimeViewModel(
         data class EditAnimeInfo(val anime: Anime) : Dialog
 
         // <-- AM (CUSTOM_INFORMATION)
+        data object RateAnime : Dialog
         data object ChangeAnimeSkipIntro : Dialog
 
         // AY -->
@@ -1938,6 +1940,30 @@ class AnimeViewModel(
 
     fun showImagesDialog() {
         dialog.value = Dialog.FullImages
+    }
+
+    fun showRateAnimeDialog() {
+        val state = successState ?: return
+        if (!SourceRatingsSync.supportsContentRating(state.source, state.anime.url)) return
+        dialog.value = Dialog.RateAnime
+    }
+
+    fun rateAnime(stars: Int) {
+        val state = successState ?: return
+        val anime = state.anime
+        val source = state.source
+        if (stars !in 1..5 || !SourceRatingsSync.supportsContentRating(source, anime.url)) return
+        viewModelScope.launch {
+            val updated = withContext(Dispatchers.IO) {
+                SourceRatingsSync.setContentRating(source, anime.url, stars)
+            }
+            if (updated == null) {
+                snackbarHostState.showSnackbar("Failed to submit rating")
+                return@launch
+            }
+            val mergedMemo = updated.mergeInto(anime.memo)
+            updateAnimeFromRemote.awaitUpdateMemo(anime, mergedMemo)
+        }
     }
 
     fun showMigrateDialog(duplicate: Anime) {

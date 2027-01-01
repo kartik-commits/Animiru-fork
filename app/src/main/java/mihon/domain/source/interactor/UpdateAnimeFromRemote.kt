@@ -16,6 +16,7 @@ import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
@@ -282,7 +283,7 @@ class UpdateAnimeFromRemote(
                 status = remoteAnime.status.toLong(),
                 updateStrategy = remoteAnime.update_strategy,
                 initialized = true,
-                memo = remoteAnime.memo,
+                memo = JsonObject(localAnime.memo + remoteAnime.memo),
                 // AM -->
                 backgroundUrl = backgroundUrl,
                 backgroundLastModified = backgroundLastModified,
@@ -296,5 +297,29 @@ class UpdateAnimeFromRemote(
             downloadManager.renameAnime(localAnime, title)
         }
         return success
+    }
+
+    suspend fun awaitUpdateMemo(localAnime: Anime, memo: JsonObject): Boolean {
+        return animeRepository.updateRemote(
+            AnimeRemoteUpdate(
+                id = localAnime.id,
+                title = localAnime.ogTitle,
+                coverLastModified = localAnime.coverLastModified,
+                author = localAnime.ogAuthor,
+                artist = localAnime.ogArtist,
+                description = localAnime.ogDescription,
+                genre = localAnime.ogGenre,
+                thumbnailUrl = localAnime.thumbnailUrl,
+                status = localAnime.ogStatus,
+                updateStrategy = localAnime.updateStrategy,
+                initialized = localAnime.initialized,
+                memo = memo,
+                backgroundUrl = localAnime.backgroundUrl,
+                backgroundLastModified = localAnime.backgroundLastModified,
+                parentId = localAnime.parentId,
+                seasonNumber = localAnime.seasonNumber,
+                seasonSourceOrder = localAnime.seasonSourceOrder,
+            ),
+        )
     }
 }

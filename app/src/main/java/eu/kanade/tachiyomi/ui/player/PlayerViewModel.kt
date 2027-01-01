@@ -106,7 +106,9 @@ import eu.kanade.tachiyomi.util.editThumbnail
 import eu.kanade.tachiyomi.util.episode.filterDownloaded
 import eu.kanade.tachiyomi.util.lang.byteSize
 import eu.kanade.tachiyomi.util.lang.takeBytes
+import eu.kanade.tachiyomi.util.source.RemoteEpisodeRating
 import eu.kanade.tachiyomi.util.source.SourcePlayheadSync
+import eu.kanade.tachiyomi.util.source.SourceRatingsSync
 import eu.kanade.tachiyomi.util.storage.DiskUtil
 import eu.kanade.tachiyomi.util.storage.cacheImageDir
 import eu.kanade.tachiyomi.util.system.getWanIp
@@ -684,6 +686,9 @@ class PlayerViewModel(
             PlayerEvent.PlayPause -> {
                 pauseUnpause()
             }
+            is PlayerEvent.RateEpisode -> {
+                rateCurrentEpisode(event.rating)
+            }
             PlayerEvent.ResetTransform -> {
                 onResetTransform()
             }
@@ -1206,10 +1211,64 @@ class PlayerViewModel(
         }
 
         updateUiData {
-            it.copy(mediaTitle = effectiveEpisode.name)
+            it.copy(
+                mediaTitle = effectiveEpisode.name,
+                episodeRating = null,
+            )
         }
+        lastConfirmedEpisodeRating = null
 
         setPropertyDouble("user-data/current-anime/episode-number", effectiveEpisode.episodeNumber)
+    }
+
+    private val episodeRatingMutex = Mutex()
+    private var lastConfirmedEpisodeRating: RemoteEpisodeRating? = null
+
+    private fun refreshEpisodeRating(source: AnimeSource, episodeId: Long, episodeUrl: String) {
+        lastConfirmedEpisodeRating = null
+        updateUiData { it.copy(episodeRating = null) }
+        if (stateData.value.incognitoMode) return
+        viewModelScope.launch(Dispatchers.IO) {
+            val remoteRating = episodeRatingMutex.withLock {
+                runCatching {
+                    SourceRatingsSync.fetchEpisodeRating(source, episodeUrl)
+                }.getOrNull()
+            } ?: return@launch
+            val current = stateData.value.currentEpisode
+            if (current?.id == episodeId && current.url == episodeUrl) {
+                lastConfirmedEpisodeRating = remoteRating
+                updateUiData { it.copy(episodeRating = remoteRating) }
+            }
+        }
+    }
+
+    private fun rateCurrentEpisode(target: String) {
+        if (stateData.value.incognitoMode) return
+        val currentRating = uiData.value.episodeRating ?: return
+        val source = stateData.value.currentSource ?: return
+        val episode = stateData.value.currentEpisode ?: return
+        val optimistic = currentRating.applyOptimisticVote(target)
+        if (optimistic == currentRating) return
+        val episodeId = episode.id
+        val episodeUrl = episode.url
+        updateUiData { it.copy(episodeRating = optimistic) }
+        viewModelScope.launch(Dispatchers.IO) {
+            episodeRatingMutex.withLock {
+                val ok = runCatching {
+                    SourceRatingsSync.setEpisodeRating(source, episodeUrl, optimistic.userRating)
+                }.getOrDefault(false)
+                val current = stateData.value.currentEpisode
+                if (current?.id != episodeId || current.url != episodeUrl) return@withLock
+                if (ok) {
+                    lastConfirmedEpisodeRating = optimistic
+                } else {
+                    if (uiData.value.episodeRating == optimistic) {
+                        updateUiData { it.copy(episodeRating = lastConfirmedEpisodeRating ?: currentRating) }
+                    }
+                    _eventFlow.emit(Event.ToastString("Failed to update episode rating"))
+                }
+            }
+        }
     }
 
     fun setupPlayerOrientation() {
@@ -1836,6 +1895,9 @@ class PlayerViewModel(
         viewModelScope.launch(Dispatchers.IO) {
             loadThumbnails(resolvedVideo, source)
         }
+        stateData.value.currentEpisode?.let { ep ->
+            refreshEpisodeRating(source, ep.id, ep.url)
+        }
 
         qualityIndex = Pair(hosterIndex, videoIndex)
         // AM (MEDIA3_DRM_PLAYER) -->
@@ -2118,6 +2180,7 @@ class PlayerViewModel(
                                             ?: currentEp.copy(url = updatedEpUrl),
                                     )
                                 }
+                                refreshEpisodeRating(source, currentEp.id, updatedEpUrl)
                             }
                         }
                         updateCurrentMedia3VideoState(resolved)
@@ -4829,6 +4892,7 @@ class PlayerViewModel(
         val primaryButton: CustomButton? = null,
         val skipIntroText: String? = null,
         val showResetTransform: Boolean = false,
+        val episodeRating: RemoteEpisodeRating? = null,
 
         // Prefs
         val reduceMotion: Boolean = false,
@@ -4878,6 +4942,7 @@ class PlayerViewModel(
         data class LockControls(val lock: Boolean) : PlayerEvent
         data class NextEpisode(val next: Boolean) : PlayerEvent
         data object PlayPause : PlayerEvent
+        data class RateEpisode(val rating: String) : PlayerEvent
         data object ResetTransform : PlayerEvent
         data class Seek(val position: Int) : PlayerEvent
         data class SeekFinished(val position: Int) : PlayerEvent

@@ -388,6 +388,8 @@ fun PlayerControls(
                         onPipClick = { onPlayerEvent(PlayerEvent.EnterPip) },
                         onScrenshotClick = { onPlayerEvent(PlayerEvent.SetSheet(Sheets.Screenshot)) },
                         onAspectClick = { onPlayerEvent(PlayerEvent.ChangeAspect) },
+                        episodeRating = uiData.episodeRating,
+                        onRateEpisode = { onPlayerEvent(PlayerEvent.RateEpisode(it)) },
                     )
                 }
             }

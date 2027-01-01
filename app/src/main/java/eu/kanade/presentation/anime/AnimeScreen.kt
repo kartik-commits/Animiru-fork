@@ -159,6 +159,7 @@ fun AnimeScreen(
     // AM (CUSTOM_INFORMATION) -->
     onEditInfoClicked: () -> Unit,
     // <-- AM (CUSTOM_INFORMATION)
+    onRatingClicked: (() -> Unit)? = null,
     onEditNotesClicked: () -> Unit,
 
     // For bottom action menu
@@ -241,6 +242,7 @@ fun AnimeScreen(
             // AM (CUSTOM_INFORMATION) -->
             onEditInfoClicked = onEditInfoClicked,
             // <-- AM (CUSTOM_INFORMATION)
+            onRatingClicked = onRatingClicked,
             onEditNotesClicked = onEditNotesClicked,
             onMultiBookmarkClicked = onMultiBookmarkClicked,
             // AY -->
@@ -306,6 +308,7 @@ fun AnimeScreen(
             // AM (CUSTOM_INFORMATION) -->
             onEditInfoClicked = onEditInfoClicked,
             // <-- AM (CUSTOM_INFORMATION)
+            onRatingClicked = onRatingClicked,
             onEditNotesClicked = onEditNotesClicked,
             onMultiBookmarkClicked = onMultiBookmarkClicked,
             // AY -->
@@ -385,6 +388,7 @@ private fun AnimeScreenSmallImpl(
     // AM (CUSTOM_INFORMATION) -->
     onEditInfoClicked: () -> Unit,
     // <-- AM (CUSTOM_INFORMATION)
+    onRatingClicked: (() -> Unit)? = null,
     onEditNotesClicked: () -> Unit,
 
     // For bottom action menu
@@ -570,6 +574,7 @@ private fun AnimeScreenSmallImpl(
                             isStubSource = remember { state.source is StubSource },
                             onCoverClick = onCoverClicked,
                             doSearch = onSearch,
+                            onRatingClicked = onRatingClicked,
                             // AY -->
                             modifier = Modifier.ignorePadding(offsetGridPaddingPx),
                             // <-- AY
@@ -755,6 +760,7 @@ fun AnimeScreenLargeImpl(
     // AM (CUSTOM_INFORMATION) -->
     onEditInfoClicked: () -> Unit,
     // <-- AM (CUSTOM_INFORMATION)
+    onRatingClicked: (() -> Unit)? = null,
     onEditNotesClicked: () -> Unit,
 
     // For bottom action menu
@@ -924,6 +930,7 @@ fun AnimeScreenLargeImpl(
                                 isStubSource = remember { state.source is StubSource },
                                 onCoverClick = onCoverClicked,
                                 doSearch = onSearch,
+                                onRatingClicked = onRatingClicked,
                             )
                             AnimeActionRow(
                                 favorite = state.anime.favorite,
